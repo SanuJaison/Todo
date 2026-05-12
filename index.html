@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Todo App</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+
+  <body class="min-h-screen bg-slate-100 flex items-center justify-center p-6">
+    <main class="w-full max-w-2xl">
+      <section class="rounded-2xl bg-white p-6 shadow-xl">
+
+        <div class="mb-6">
+          <h1 class="text-3xl font-bold text-slate-800">Todo List</h1>
+          <p class="mt-1 text-slate-500">Manage your daily tasks</p>
+        </div>
+
+
+        <form id="todoForm" class="flex gap-3">
+          <input
+            id="todoInput"
+            type="text"
+            placeholder="Enter a task..."
+            class="flex-1 rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-teal-600"
+          />
+
+          <button
+            type="submit"
+            class="rounded-lg bg-teal-700 px-5 py-3 font-semibold text-white transition hover:bg-teal-800"
+          >
+            Add
+          </button>
+        </form>
+
+
+        <div class="mt-6 flex flex-wrap gap-3">
+          <button
+            id="allBtn"
+            class="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+          >
+            All
+          </button>
+
+          <button
+            id="activeBtn"
+            class="rounded-full bg-slate-200 px-4 py-2 text-sm font-medium text-slate-600"
+          >
+            Active
+          </button>
+
+          <button
+            id="completedBtn"
+            class="rounded-full bg-slate-200 px-4 py-2 text-sm font-medium text-slate-600"
+          >
+            Completed
+          </button>
+        </div>
+
+
+        <div id="taskCount" class="mt-5 text-sm text-slate-500">
+          0 active, 0 completed
+        </div>
+
+
+        <ul id="todoList" class="mt-5 space-y-3"></ul>
+
+
+        <div
+          id="noTasks"
+          class="mt-6 rounded-lg border border-dashed border-slate-300 p-6 text-center text-slate-400"
+        >
+          No tasks available
+        </div>
+
+
+        <div class="mt-5 flex justify-end">
+          <button
+            id="clearCompletedBtn"
+            type="button"
+            class="text-sm font-semibold text-slate-500 transition hover:text-red-600"
+          >
+            Clear completed
+          </button>
+        </div>
+      </section>
+    </main>
+
+
+
+    <div
+      id="editWindow"
+      class="hidden fixed inset-0 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div class="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+        <h2 class="mb-4 text-xl font-bold text-slate-800">Edit Task</h2>
+
+        <input
+          id="editInput"
+          type="text"
+          class="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+        />
+
+        <div class="mt-5 flex justify-end gap-3">
+          <button
+            id="cancelBtn"
+            class="rounded-lg bg-slate-200 px-4 py-2 font-medium text-slate-700"
+          >
+            Cancel
+          </button>
+
+          <button
+            id="saveBtn"
+            class="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </body>
+  <script>
+    const tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    const form = document.getElementById("todoForm");
+    const todoInput = document.getElementById("todoInput");
+
+    const editWindow = document.getElementById("editWindow");
+    const editInput = document.getElementById("editInput");
+    const saveBtn = document.getElementById("saveBtn");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    const noTasks = document.getElementById("noTasks");
+
+    let currentIndex = null;
+    let filter = "all";
+
+    const allBtn = document.getElementById("allBtn");
+    const activeBtn = document.getElementById("activeBtn");
+    const completedBtn = document.getElementById("completedBtn");
+
+    const taskCount = document.getElementById("taskCount");
+
+    const clearCompletedBtn = document.getElementById("clearCompletedBtn");
+
+    const saveTasks = () => {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    };
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("todoInput").value;
+
+      tasks.push({ task: input, completed: false });
+      saveTasks();
+      display();
+      form.reset();
+    });
+
+    const display = () => {
+      todoList.innerHTML = "";
+      if (tasks.length > 0) {
+        noTasks.classList.add("hidden");
+      } else {
+        noTasks.classList.remove("hidden");
+      }
+
+      const activeTasks = tasks.filter((item) => !item.completed).length;
+
+      const completedTasks = tasks.filter((item) => item.completed).length;
+
+      taskCount.textContent = `${activeTasks} active, ${completedTasks} completed`;
+      tasks.forEach((item, index) => {
+        if (filter == "active" && item.completed) {
+          return;
+        }
+        if (filter == "completed" && !item.completed) {
+          return;
+        }
+        todoList.innerHTML += `
+            <!-- Task 1 -->
+          <li
+            class="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
+          >
+            <input
+              type="checkbox"
+              ${item.completed ? "checked" : ""}
+              onchange="toggleStatus(${index})"
+              class="h-5 w-5 rounded border-slate-300 text-teal-700"
+            />
+
+           <span class="flex-1 text-base ${item.completed ? "line-through text-slate-400" : "text-slate-800"}">
+              ${item.task}
+            </span>
+
+            <!-- Buttons -->
+            <div class="flex gap-2">
+              <button onclick="edit(${index})"
+                class="rounded-md bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-600 transition hover:bg-blue-100"
+              >
+                Edit
+              </button>
+
+              <button onclick="del(${index})"
+                class="rounded-md bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+              >
+                Delete
+              </button>
+            </div>
+          </li>
+            `;
+      });
+    };
+
+    const edit = (index) => {
+      currentIndex = index;
+      editWindow.classList.remove("hidden");
+      editInput.value = tasks[index].task;
+    };
+    saveBtn.addEventListener("click", (e) => {
+      const updatedTask = editInput.value;
+      tasks[currentIndex].task = editInput.value;
+      saveTasks();
+      display();
+      editWindow.classList.add("hidden");
+    });
+    cancelBtn.addEventListener("click", (e) => {
+      editWindow.classList.add("hidden");
+    });
+
+    const del = (index) => {
+      const isConfirmed = confirm("Are you sure you want to delete this task?");
+
+      if (isConfirmed) {
+        tasks.splice(index, 1);
+
+        saveTasks();
+
+        display();
+      }
+    };
+
+    allBtn.addEventListener("click", (e) => {
+      filter = "all";
+      allBtn.classList.add("bg-slate-900", "text-white");
+      activeBtn.classList.remove("bg-slate-900", "text-white");
+      completedBtn.classList.remove("bg-slate-900", "text-white");
+      display();
+    });
+    activeBtn.addEventListener("click", (e) => {
+      filter = "active";
+      allBtn.classList.remove("bg-slate-900", "text-white");
+      activeBtn.classList.add("bg-slate-900", "text-white");
+      completedBtn.classList.remove("bg-slate-900", "text-white");
+      display();
+    });
+    completedBtn.addEventListener("click", (e) => {
+      filter = "completed";
+      allBtn.classList.remove("bg-slate-900", "text-white");
+      activeBtn.classList.remove("bg-slate-900", "text-white");
+      completedBtn.classList.add("bg-slate-900", "text-white");
+      display();
+    });
+
+    clearCompletedBtn.addEventListener("click", () => {
+      const completedExists = tasks.some((item) => item.completed);
+
+      if (!completedExists) {
+        alert("No completed tasks found");
+
+        return;
+      }
+
+      const isConfirmed = confirm("Clear all completed tasks?");
+
+      if (isConfirmed) {
+        const activeOnly = tasks.filter((item) => !item.completed);
+
+        tasks.length = 0;
+
+        tasks.push(...activeOnly);
+
+        saveTasks();
+
+        display();
+      }
+    });
+
+    const toggleStatus = (index) => {
+      tasks[index].completed = !tasks[index].completed;
+      saveTasks();
+      display();
+    };
+    display();
+  </script>
+</html>
